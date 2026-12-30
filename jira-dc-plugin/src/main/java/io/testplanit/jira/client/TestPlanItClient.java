@@ -2,7 +2,7 @@ package io.testplanit.jira.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import javax.inject.Named;
+import jakarta.inject.Named;
 
 import java.io.IOException;
 import java.net.URI;

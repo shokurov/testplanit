@@ -6,40 +6,27 @@
 
   <groupId>io.testplanit</groupId>
   <artifactId>testplanit-jira-dc</artifactId>
-  <version>0.1.8-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <packaging>atlassian-plugin</packaging>
 
   <name>TestPlanIt for Jira Data Center</name>
   <description>Shows TestPlanIt test cases, runs, and sessions on Jira issues.</description>
 
   <properties>
-    <jira.version>10.3.13</jira.version>
-    <platform.version>7.0.10</platform.version>
+    <jira.version>11.3.15</jira.version>
+    <platform.version>8.3.39</platform.version>
     <amps.version>9.12.5</amps.version>
     <!--
-      5.1.0, NOT 5.0.2 (platform-deps-7.0.10.pom's declared compile-time
-      value). Confirmed on jira.rapidsoft.ru (10.3.13) via Manage apps >
-      System apps > "Atlassian Spring Scanner Runtime" > Version: the actual
-      LIVE runtime processor on this instance is 5.1.0. A 5.0.2-generated
-      component index was never being read correctly by it: EVERY
-      constructor-injected type failed (host components AND our own @Named
-      beans alike — only zero-arg PingResource worked), because nothing was
-      ever wired into the bean registry at all, not because of anything
-      wrong with our @Named/@ComponentImport usage.
+      The value platform-deps declares for platform.version. The runtime deployed
+      in a given Jira can differ from it: compare with Manage apps > System apps >
+      "Atlassian Spring Scanner Runtime" on the target instance. A mismatch can
+      leave the plugin installed but not enabled (0 of N modules).
+      The maven plugin of 6.x runs on JDK 21 only.
     -->
-    <spring.scanner.version>5.1.0</spring.scanner.version>
+    <spring.scanner.version>6.0.2</spring.scanner.version>
     <atlassian.plugin.key>io.testplanit.testplanit-jira-dc</atlassian.plugin.key>
-    <!--
-      Build and runtime are both Java 17 (Jira 10.3's runtime). Do NOT bump
-      spring.scanner.version to a newer major (e.g. 6.x): its maven-plugin
-      requires JDK 21 to run AND emits a component index older runtimes
-      can't read, which makes the plugin install but fail to enable (0 of N
-      modules). Verify any future version change against Manage apps >
-      System apps > "Atlassian Spring Scanner Runtime" on the target
-      instance, not against platform-deps poms alone — they can disagree
-      with what is actually deployed.
-    -->
-    <maven.compiler.release>17</maven.compiler.release>
+    <!-- Jira 11.3 runs on Java 21. -->
+    <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -130,18 +117,18 @@
       <scope>test</scope>
     </dependency>
     <!--
-      javax.ws.rs.core.Response.ok()/.status() route through
-      javax.ws.rs.ext.RuntimeDelegate, whose implementation is normally
+      jakarta.ws.rs.core.Response.ok()/.status() route through
+      jakarta.ws.rs.ext.RuntimeDelegate, whose implementation is normally
       supplied by Jira's OSGi container at runtime. Resource unit tests build
       real Response objects outside that container, so a RuntimeDelegate
       provider must be on the test classpath. jersey-common is the smallest
-      artifact that supplies one for the javax.ws.rs 2.1 API this platform
-      version uses (see the jakarta.ws.rs-api note on PingResource).
+      artifact that supplies one; the version matches jersey.version in
+      platform-deps.
     -->
     <dependency>
       <groupId>org.glassfish.jersey.core</groupId>
       <artifactId>jersey-common</artifactId>
-      <version>2.41</version>
+      <version>3.1.12</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -231,7 +218,7 @@
       <snapshots><enabled>false</enabled></snapshots>
     </repository>
     <!--
-      Jira 10.3's BOM (com.atlassian.jira:jira-bom) pins commons-httpclient to
+      Jira's BOM (com.atlassian.jira:jira-bom) pins commons-httpclient to
       the Jenkins-forked build `3.1-jenkins-3`, which is published ONLY in the
       Jenkins CI public repository — it is not mirrored in any Atlassian repo.
       It arrives as a provided-scope transitive of jira-api (supplied by the
