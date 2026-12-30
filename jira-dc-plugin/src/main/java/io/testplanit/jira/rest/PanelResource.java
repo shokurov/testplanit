@@ -14,7 +14,6 @@ import io.testplanit.jira.client.HttpResult;
 import io.testplanit.jira.client.TestPlanItClient;
 import io.testplanit.jira.settings.TestPlanItSettingsService;
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -37,7 +36,6 @@ import jakarta.ws.rs.core.Response;
  */
 @Path("/panel")
 @LicensedOnly
-@Named
 public class PanelResource {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();

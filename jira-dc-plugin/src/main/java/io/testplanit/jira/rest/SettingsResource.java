@@ -12,7 +12,6 @@ import io.testplanit.jira.client.ConnectionTestResult;
 import io.testplanit.jira.client.TestPlanItClient;
 import io.testplanit.jira.settings.TestPlanItSettingsService;
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -38,7 +37,6 @@ import jakarta.ws.rs.core.Response;
  */
 @Path("/settings")
 @LicensedOnly
-@Named
 public class SettingsResource {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();

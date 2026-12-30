@@ -1,14 +1,15 @@
 # TestPlanIt for Jira Data Center
 
-A P2 plugin for Jira Data Center 11.3 LTS that shows TestPlanIt test cases,
+A P2 plugin for Jira Data Center 10.3 LTS and 11.3 LTS that shows TestPlanIt test cases,
 test runs, and exploratory sessions on Jira issues, plus an admin settings
 page. The Data Center counterpart of the Forge app in `../forge-app`.
 
 ## Requirements
 
-- Jira Data Center 11.3.x (Platform 8, `jakarta.*` namespace). Jira 10.3 exports
-  only `javax.*`, so this build does not start there; the 0.1.x line covers 10.3.
-- JDK 21 (matches the Jira 11.3 runtime), Maven 3.9+, pnpm (repo workspace)
+- Jira Data Center 10.3.x or 11.3.x. The same JAR runs on both (checked on
+  10.3.13 and 11.3.15; see "One JAR for two Jira lines")
+- JDK 21, Maven 3.9+, pnpm (repo workspace). The classes target Java 17, the
+  runtime of Jira 10.3
 - A TestPlanIt instance with a Jira integration API key
   (TestPlanIt: Admin > Integrations > Jira > generate API key)
 
@@ -23,16 +24,33 @@ by `frontend/` (webpack) and must exist before `mvn package` — the root
 script handles the ordering.
 
 `JAVA_HOME` must point at a JDK 21 (with Maven on `PATH`). `atlassian-spring-scanner`
-is pinned to **6.0.2**, the version `platform-deps-8.3.39.pom` (Jira 11.3.15) declares.
-The scanner's maven plugin writes a component index that the runtime bundled in Jira
-reads, so the two versions must match: check Manage apps > System apps >
-"Atlassian Spring Scanner Runtime" before changing it.
+is pinned to **5.1.0**, the runtime bundled in Jira 10.3.13. Its maven plugin writes a
+component index that the runtime in Jira reads; the 6.0.2 runtime of Jira 11.3.15 reads
+the same index. After changing the version, check that the plugin enables on both lines.
+
+## One JAR for two Jira lines
+
+Jira 10 exports only `javax.*` (JAX-RS, Servlet, Inject), Jira 11 only `jakarta.*`.
+Only the REST resources and the admin servlet depend on these packages, so they are
+packaged twice:
+
+- the sources use `jakarta.*`; the build copies them, and their tests, to the package
+  `io.testplanit.jira.platform7` with `javax.*` imports. The copy is generated into
+  `target/`: edit only the original;
+- `atlassian-plugin.xml` declares both sets of modules, and `<restrict>` enables one
+  of them by Jira version;
+- `PlatformBeans` registers the matching classes as Spring beans. Do not annotate them
+  with `@Named` or `@Component`: Jira would try to load both variants and fail.
+
+A new REST resource goes into the `rest` package and into the list in `PlatformBeans`.
+Shared code uses Spring's `@Component` and constructor injection without `@Inject`.
 
 ## Run a dev Jira
 
     mvn -f pom.xml com.atlassian.maven.plugins:jira-maven-plugin:9.12.5:run
 
-First boot downloads Jira 11.3.15 and starts it on
+First boot downloads Jira 10.3.13 (add `-Djira.run.version=11.3.15` for the other
+line) and starts it on
 http://localhost:2990/jira (admin/admin, timebomb license). QuickReload is
 enabled: re-run `pnpm run build:jira-dc` and the rebuilt JAR is picked up.
 
@@ -46,7 +64,7 @@ dev instance, either install the
 local `~/.m2` yourself. Building the JAR and running the Java/frontend unit
 tests (`mvn package`, `pnpm run build:jira-dc`) do not need it — only
 `jira:run` does. Absent a local dev instance, runtime behavior is verified
-by installing the built JAR on a real Jira 11.3 instance (see below).
+by installing the built JAR on real Jira 10.3 and 11.3 instances (see below).
 
 ## Sign the JAR
 

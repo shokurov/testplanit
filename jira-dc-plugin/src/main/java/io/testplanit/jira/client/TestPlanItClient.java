@@ -2,7 +2,7 @@ package io.testplanit.jira.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.inject.Named;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.net.URI;
@@ -20,7 +20,7 @@ import java.util.List;
  * Forge resolver's calls: same endpoints, same X-Forge-Api-Key header, same
  * user-facing connection-test messages. 10s timeouts; default JVM proxy.
  */
-@Named
+@Component
 public class TestPlanItClient {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);

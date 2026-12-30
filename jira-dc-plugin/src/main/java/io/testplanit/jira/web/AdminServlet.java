@@ -8,7 +8,6 @@ import com.atlassian.plugin.spring.scanner.annotation.imports.ComponentImport;
 import com.atlassian.sal.api.auth.LoginUriProvider;
 import com.atlassian.templaterenderer.TemplateRenderer;
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -33,7 +32,6 @@ import java.util.Map;
  * LoginUriProvider, TemplateRenderer) remain constructor-injected — they
  * have not shown the same failure.
  */
-@Named
 public class AdminServlet extends HttpServlet {
 
     private final transient GlobalPermissionManager globalPermissionManager;
