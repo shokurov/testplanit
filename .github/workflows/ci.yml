@@ -124,8 +124,8 @@ jobs:
         with:
           node-version: '24'
 
-      # Java 21 — matches the Jira 11.3 runtime and is required by the
-      # spring-scanner 6.x maven plugin.
+      # Java 21 — matches the Jira 11.3 runtime. The classes target Java 17,
+      # the runtime of Jira 10.3.
       - name: Setup JDK 21
         uses: actions/setup-java@v5
         with:

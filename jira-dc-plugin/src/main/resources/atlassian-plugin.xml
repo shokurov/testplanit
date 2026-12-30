@@ -10,8 +10,18 @@
 
   <resource type="i18n" name="i18n" location="i18n.testplanit"/>
 
+  <!-- Jira 11 exports only jakarta.*, Jira 10 only javax.*. The REST resources
+       and the servlet are packaged in both variants (see PlatformBeans), and
+       <restrict> enables the one that fits the running Jira. -->
   <rest key="testplanit-rest" path="/testplanit" version="1.0">
     <description>TestPlanIt REST endpoints (panel data proxy and settings).</description>
+    <restrict application="jira" version="[11.0,)"/>
+    <package>io.testplanit.jira.rest</package>
+  </rest>
+  <rest key="testplanit-rest-platform7" path="/testplanit" version="1.0">
+    <description>TestPlanIt REST endpoints (panel data proxy and settings).</description>
+    <restrict application="jira" version="(,11.0)"/>
+    <package>io.testplanit.jira.platform7.rest</package>
   </rest>
 
   <web-resource key="panel-resources" name="TestPlanIt Panel Resources">
@@ -51,6 +61,11 @@
   </web-item>
 
   <servlet key="testplanit-admin-servlet" class="io.testplanit.jira.web.AdminServlet">
+    <restrict application="jira" version="[11.0,)"/>
+    <url-pattern>/testplanit/admin</url-pattern>
+  </servlet>
+  <servlet key="testplanit-admin-servlet-platform7" class="io.testplanit.jira.platform7.web.AdminServlet">
+    <restrict application="jira" version="(,11.0)"/>
     <url-pattern>/testplanit/admin</url-pattern>
   </servlet>
 </atlassian-plugin>

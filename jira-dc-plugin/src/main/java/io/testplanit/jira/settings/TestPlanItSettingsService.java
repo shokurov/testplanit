@@ -3,8 +3,7 @@ package io.testplanit.jira.settings;
 import com.atlassian.plugin.spring.scanner.annotation.imports.ComponentImport;
 import com.atlassian.sal.api.pluginsettings.PluginSettings;
 import com.atlassian.sal.api.pluginsettings.PluginSettingsFactory;
-import jakarta.inject.Inject;
-import jakarta.inject.Named;
+import org.springframework.stereotype.Component;
 
 import java.net.URI;
 
@@ -13,7 +12,7 @@ import java.net.URI;
  * key. Direct equivalent of the Forge app's KVS usage (same two values, same
  * "blank key keeps the stored one" semantics as the settings UI expects).
  */
-@Named
+@Component
 public class TestPlanItSettingsService {
 
     static final String KEY_INSTANCE_URL = "io.testplanit.jira:instanceUrl";
@@ -21,7 +20,6 @@ public class TestPlanItSettingsService {
 
     private final PluginSettingsFactory pluginSettingsFactory;
 
-    @Inject
     public TestPlanItSettingsService(@ComponentImport PluginSettingsFactory pluginSettingsFactory) {
         this.pluginSettingsFactory = pluginSettingsFactory;
     }

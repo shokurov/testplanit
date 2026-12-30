@@ -6,27 +6,33 @@
 
   <groupId>io.testplanit</groupId>
   <artifactId>testplanit-jira-dc</artifactId>
-  <version>0.2.0-SNAPSHOT</version>
+  <version>0.3.0-SNAPSHOT</version>
   <packaging>atlassian-plugin</packaging>
 
   <name>TestPlanIt for Jira Data Center</name>
   <description>Shows TestPlanIt test cases, runs, and sessions on Jira issues.</description>
 
   <properties>
-    <jira.version>11.3.15</jira.version>
-    <platform.version>8.3.39</platform.version>
+    <!--
+      One JAR runs on Jira 10.3 and 11.3. It is compiled against the older line,
+      so shared code cannot use an API that Jira 10.3 lacks. To run a dev
+      instance of the other line, pass -Djira.run.version=11.3.15.
+    -->
+    <jira.version>10.3.13</jira.version>
+    <jira.run.version>${jira.version}</jira.run.version>
+    <platform.version>7.0.10</platform.version>
     <amps.version>9.12.5</amps.version>
     <!--
-      The value platform-deps declares for platform.version. The runtime deployed
-      in a given Jira can differ from it: compare with Manage apps > System apps >
-      "Atlassian Spring Scanner Runtime" on the target instance. A mismatch can
-      leave the plugin installed but not enabled (0 of N modules).
-      The maven plugin of 6.x runs on JDK 21 only.
+      The runtime deployed in Jira 10.3.13 (Manage apps > System apps >
+      "Atlassian Spring Scanner Runtime"). The component index it writes is
+      plain text and is read by the 6.0.2 runtime of Jira 11.3 as well.
     -->
-    <spring.scanner.version>6.0.2</spring.scanner.version>
+    <spring.scanner.version>5.1.0</spring.scanner.version>
+    <!-- Only APIs present in both Spring 5.3 (Jira 10.3) and 6 (Jira 11.3) are used. -->
+    <spring.version>5.3.39-atlassian-4</spring.version>
     <atlassian.plugin.key>io.testplanit.testplanit-jira-dc</atlassian.plugin.key>
-    <!-- Jira 11.3 runs on Java 21. -->
-    <maven.compiler.release>21</maven.compiler.release>
+    <!-- Jira 10.3 runs on Java 17, Jira 11.3 on Java 21. -->
+    <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -54,19 +60,52 @@
       <artifactId>atlassian-rest-v2-api</artifactId>
       <scope>provided</scope>
     </dependency>
+    <!--
+      Both namespaces are on the compile classpath: jakarta.* for the sources,
+      javax.* for their generated copy. The jakarta.* versions are set here
+      because under the same coordinates platform 7 manages the older artifacts,
+      which still contain javax.* packages.
+    -->
     <dependency>
       <groupId>jakarta.ws.rs</groupId>
       <artifactId>jakarta.ws.rs-api</artifactId>
+      <version>3.1.0</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>jakarta.servlet</groupId>
       <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.0.0</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>jakarta.inject</groupId>
       <artifactId>jakarta.inject-api</artifactId>
+      <version>2.0.1</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.ws.rs</groupId>
+      <artifactId>javax.ws.rs-api</artifactId>
+      <version>2.1.1</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.servlet</groupId>
+      <artifactId>javax.servlet-api</artifactId>
+      <version>4.0.1</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.inject</groupId>
+      <artifactId>javax.inject</artifactId>
+      <version>1</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+      <version>${spring.version}</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
@@ -122,8 +161,8 @@
       supplied by Jira's OSGi container at runtime. Resource unit tests build
       real Response objects outside that container, so a RuntimeDelegate
       provider must be on the test classpath. jersey-common is the smallest
-      artifact that supplies one; the version matches jersey.version in
-      platform-deps.
+      artifact that supplies one. This is the jakarta.* provider; the tests of
+      the javax.* copy get theirs in the platform7-tests execution below.
     -->
     <dependency>
       <groupId>org.glassfish.jersey.core</groupId>
@@ -135,14 +174,89 @@
 
   <build>
     <plugins>
+      <!-- Generates the javax.* copy (package io.testplanit.jira.platform7) of the
+           classes bound to JAX-RS or the Servlet API, and of their tests. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+          <execution>
+            <id>generate-platform7-sources</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <copy todir="${project.build.directory}/generated-sources/platform7/io/testplanit/jira/platform7" encoding="UTF-8" outputencoding="UTF-8">
+                  <fileset dir="src/main/java/io/testplanit/jira">
+                    <include name="rest/*.java"/>
+                    <include name="web/AdminServlet.java"/>
+                  </fileset>
+                  <filterchain>
+                    <tokenfilter>
+                      <replacestring from="package io.testplanit.jira." to="package io.testplanit.jira.platform7."/>
+                      <replacestring from="import jakarta." to="import javax."/>
+                    </tokenfilter>
+                  </filterchain>
+                </copy>
+                <copy todir="${project.build.directory}/generated-test-sources/platform7/io/testplanit/jira/platform7" encoding="UTF-8" outputencoding="UTF-8">
+                  <fileset dir="src/test/java/io/testplanit/jira">
+                    <include name="rest/*.java"/>
+                    <include name="web/AdminServletTest.java"/>
+                  </fileset>
+                  <filterchain>
+                    <tokenfilter>
+                      <replacestring from="package io.testplanit.jira." to="package io.testplanit.jira.platform7."/>
+                      <replacestring from="import jakarta." to="import javax."/>
+                    </tokenfilter>
+                  </filterchain>
+                </copy>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <id>add-platform7-sources</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>add-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>${project.build.directory}/generated-sources/platform7</source>
+              </sources>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-platform7-test-sources</id>
+            <phase>generate-test-sources</phase>
+            <goals>
+              <goal>add-test-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>${project.build.directory}/generated-test-sources/platform7</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>com.atlassian.maven.plugins</groupId>
         <artifactId>jira-maven-plugin</artifactId>
         <version>${amps.version}</version>
         <extensions>true</extensions>
         <configuration>
-          <productVersion>${jira.version}</productVersion>
-          <productDataVersion>${jira.version}</productDataVersion>
+          <productVersion>${jira.run.version}</productVersion>
+          <productDataVersion>${jira.run.version}</productDataVersion>
           <enableQuickReload>true</enableQuickReload>
           <instructions>
             <Atlassian-Plugin-Key>${atlassian.plugin.key}</Atlassian-Plugin-Key>
@@ -156,9 +270,18 @@
               with ClassNotFoundException / PluginParseException on the web-panel
               module (confirmed on Jira 10.3.13 — the whole plugin shows "0 of N
               modules enabled" because one bad module descriptor blocks the rest).
+
+              The jakarta.* and javax.* packages are optional because each Jira
+              line exports only one of the two sets.
             -->
             <Import-Package>
               com.atlassian.jira.plugin.webfragment.conditions,
+              jakarta.inject;resolution:="optional",
+              jakarta.servlet.*;resolution:="optional",
+              jakarta.ws.rs.*;resolution:="optional",
+              javax.inject;resolution:="optional",
+              javax.servlet.*;resolution:="optional",
+              javax.ws.rs.*;resolution:="optional",
               org.springframework.osgi.*;resolution:="optional",
               org.eclipse.gemini.blueprint.*;resolution:="optional",
               *
@@ -205,7 +328,37 @@
                is only supported..." warning that appears once an agent is attached.
                Keeps test output pristine across all Mockito-based test tasks. -->
           <argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+          <excludes>
+            <exclude>**/platform7/**</exclude>
+          </excludes>
         </configuration>
+        <executions>
+          <!-- The javax.* copy needs the javax.* RuntimeDelegate. Jersey 2 and 3
+               share their coordinates, so the provider is swapped per run. -->
+          <execution>
+            <id>platform7-tests</id>
+            <phase>test</phase>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <excludes combine.self="override"/>
+              <includes>
+                <include>**/platform7/**/*Test.java</include>
+              </includes>
+              <classpathDependencyExcludes>
+                <classpathDependencyExclude>org.glassfish.jersey.core:jersey-common</classpathDependencyExclude>
+              </classpathDependencyExcludes>
+              <additionalClasspathDependencies>
+                <additionalClasspathDependency>
+                  <groupId>org.glassfish.jersey.core</groupId>
+                  <artifactId>jersey-common</artifactId>
+                  <version>2.42</version>
+                </additionalClasspathDependency>
+              </additionalClasspathDependencies>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
